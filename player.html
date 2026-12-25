@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Song Bingo player</title><link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#a5122a;color:#fff;font:600 22px Nunito,sans-serif}
+h1,.big,.title{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1}
+#yt,#yt iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0}
+#cover,#home,#check,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;background:#a5122a;padding:4vh 4vw}
+.big{font-size:34vh;color:#ffd35c}.lab{font-size:5vh}h1{font-size:13vh;color:#ffd35c}
+.bar{width:60vw;height:2.4vh;background:#6f0a1a;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#ffd35c}
+#cap{position:fixed;left:0;right:0;bottom:0;background:#0d4a34;padding:3vh 4vw;display:none}.title{font-size:8vh}
+button,select,input{font:800 24px Nunito,sans-serif;padding:14px 26px;border-radius:12px;border:0;background:#ffd35c;color:#3a0710;cursor:pointer}
+button.alt{background:#0d4a34;color:#fff}select,input{background:#fff}:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:center}
+#keys{position:fixed;bottom:2vh;left:0;right:0;text-align:center;font-size:18px;opacity:.85}
+#msg{position:fixed;top:15vh;left:0;right:0;text-align:center;font-size:22px}
+#check,#end{background:#0d4a34}#check{z-index:1}#g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(1100px,86vw)}
+#g div{background:#fff;color:#223;border-radius:10px;height:11vh;display:flex;align-items:center;justify-content:center;padding:6px;font-size:2.7vh;line-height:1.1}
+#g div.y{background:#ffd35c;font-weight:800}#join{display:flex;align-items:center;gap:24px;text-align:left}#qr{width:24vh;height:24vh;background:#fff;border-radius:12px;padding:6px}#qr svg{width:100%;height:100%;display:block}#join b{color:#ffd35c;font-size:30px}/* video mode: the cover shrinks to a strip along the top, which also hides YouTube's own title */
+#cover.vid{bottom:auto;height:13vh;flex-direction:row;gap:1.5vw;padding:0 3vw 3vh;pointer-events:none}#cover.vid .big{font-size:8vh}#cover.vid .lab{font-size:3.5vh;white-space:nowrap}#cover.vid .bar{width:auto;flex:1}#cover.vid #keys{position:absolute;bottom:.8vh;font-size:2vh}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="yt"><div id="p"></div></div>
+<div id="cover" class="vid" hidden><div class="lab">Song</div><div class="big" id="n">1</div><div class="bar"><i id="b"></i></div><div class="lab" id="st">Loading</div>
+<div id="keys">N next &nbsp; Space pause &nbsp; R reveal &nbsp; V hide or show video &nbsp; C check a card &nbsp; F full screen</div></div>
+<div id="cap"><div class="title" id="ti"></div><div id="ar"></div></div>
+<div id="home"><h1>Song Bingo</h1>
+<div class="row"><label>Clip length <select id="len"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></label>
+<label>After each clip <select id="rev"><option value="0">Keep the title secret</option><option value="1">Show the answer</option></select></label></div>
+<div class="row"><button id="go">Start new game</button><button id="res" class="alt" hidden>Resume last game</button></div><div id="warn"></div><div id="join" hidden><div id="qr"></div><div>Scan for your bingo card<br><b id="url"></b></div></div></div>
+<div id="check" hidden><div class="row"><label>Card number <input id="cn" type="number" min="1" max="14" style="width:120px"></label><button id="cc">Check</button><button id="cx" class="alt" style="background:#a5122a">Back to game</button></div><div class="title" id="v" style="font-size:6vh"></div><div id="g"></div></div>
+<div id="end" hidden><h1>That's all 50</h1><div class="row"><button id="ec">Check a card</button><button id="eh" style="background:#fff">New game</button></div></div>
+<div id="msg"></div>
+<script src="qrcode.js"></script>
+<script>
+const S=[{"t": "Dancing Queen", "a": "ABBA", "v": "xFrGuyw1V8s", "s": 15}, {"t": "Bohemian Rhapsody", "a": "Queen", "v": "fJ9rUzIMcZQ", "s": 50}, {"t": "Never Gonna Give You Up", "a": "Rick Astley", "v": "dQw4w9WgXcQ", "s": 18}, {"t": "Take On Me", "a": "a-ha", "v": "djV11Xbc914", "s": 10}, {"t": "Billie Jean", "a": "Michael Jackson", "v": "Zi_XLOBDo_Y", "s": 25}, {"t": "Livin' on a Prayer", "a": "Bon Jovi", "v": "lDK9QqIzhwk", "s": 45}, {"t": "Sweet Caroline", "a": "Neil Diamond", "v": "1vhFnTjia_I", "s": 20}, {"t": "Mr Brightside", "a": "The Killers", "v": "gGdGFtwCNBE", "s": 20}, {"t": "Wonderwall", "a": "Oasis", "v": "6hzrDeceEKc", "s": 20}, {"t": "I Wanna Dance with Somebody", "a": "Whitney Houston", "v": "eH3giaIzONA", "s": 40}, {"t": "Wake Me Up Before You Go-Go", "a": "Wham!", "v": "pIgZ7gMze7A", "s": 5}, {"t": "Don't Stop Believin'", "a": "Journey", "v": "1k8craCGpgs", "s": 5}, {"t": "Uptown Funk", "a": "Mark Ronson ft. Bruno Mars", "v": "OPf0YbXqDm0", "s": 15}, {"t": "Shake It Off", "a": "Taylor Swift", "v": "nfWlot6h_JM", "s": 15}, {"t": "Happy", "a": "Pharrell Williams", "v": "ZbZSe6N_BXs", "s": 10}, {"t": "Rolling in the Deep", "a": "Adele", "v": "rYEDA3JcQqw", "s": 20}, {"t": "Wannabe", "a": "Spice Girls", "v": "gJLIiF15wjQ", "s": 40}, {"t": "I Want It That Way", "a": "Backstreet Boys", "v": "4fndeDfaWCg", "s": 10}, {"t": "Angels", "a": "Robbie Williams", "v": "luwAMFcc2f8", "s": 20}, {"t": "...Baby One More Time", "a": "Britney Spears", "v": "C-u5WLJ9Yk4", "s": 25}, {"t": "Crazy in Love", "a": "Beyoncé ft. Jay-Z", "v": "ViwtNLUqkMY", "s": 25}, {"t": "Poker Face", "a": "Lady Gaga", "v": "bESGLojNYSo", "s": 25}, {"t": "Eye of the Tiger", "a": "Survivor", "v": "btPJPFnesV4", "s": 20}, {"t": "Africa", "a": "Toto", "v": "FTQbiNvZqaY", "s": 20}, {"t": "Girls Just Want to Have Fun", "a": "Cyndi Lauper", "v": "PIb6AZdTr-A", "s": 35}, {"t": "I'm a Believer", "a": "Smash Mouth", "v": "0mYBSayCsH0", "s": 10}, {"t": "I'm Gonna Be (500 Miles)", "a": "The Proclaimers", "v": "tbNlMtqrYS0", "s": 10}, {"t": "Blinding Lights", "a": "The Weeknd", "v": "fHI8X4OXluQ", "s": 15}, {"t": "Dance Monkey", "a": "Tones and I", "v": "q0hyYWKXF0Q", "s": 30}, {"t": "Firework", "a": "Katy Perry", "v": "QGJuMBdaqIw", "s": 20}, {"t": "I Will Survive", "a": "Gloria Gaynor", "v": "6dYWe1c3OyU", "s": 10}, {"t": "Stayin' Alive", "a": "Bee Gees", "v": "I_izvAbhExY", "s": 20}, {"t": "September", "a": "Earth, Wind & Fire", "v": "Gs069dndIYk", "s": 15}, {"t": "Tubthumping", "a": "Chumbawamba", "v": "2H5uWRjFsGc", "s": 20}, {"t": "Don't Stop Me Now", "a": "Queen", "v": "HgzGwKwLmgM", "s": 30}, {"t": "YMCA", "a": "Village People", "v": "CS9OO0S5w2k", "s": 25}, {"t": "Gangnam Style", "a": "PSY", "v": "9bZkp7q19f0", "s": 40}, {"t": "Viva la Vida", "a": "Coldplay", "v": "dvgZkm1xWPE", "s": 10}, {"t": "Call Me Maybe", "a": "Carly Rae Jepsen", "v": "fWNaR-rxAic", "s": 25}, {"t": "Freed from Desire", "a": "Gala", "v": "p3l7fgvrEKM", "s": 25}, {"t": "Murder on the Dancefloor", "a": "Sophie Ellis-Bextor", "v": "hAx6mYeC6pY", "s": 25}, {"t": "Espresso", "a": "Sabrina Carpenter", "v": "eVli-tstM5E", "s": 20}, {"t": "Flowers", "a": "Miley Cyrus", "v": "G7KNmW9a75Y", "s": 15}, {"t": "All I Want for Christmas Is You", "a": "Mariah Carey", "v": "aAkMkVFwAoo", "s": 40}, {"t": "Last Christmas", "a": "Wham!", "v": "E8gmARGvPlI", "s": 25}, {"t": "Merry Xmas Everybody", "a": "Slade", "v": "PTslBTBl1X8", "s": 10}, {"t": "Wonderful Christmastime", "a": "Paul McCartney", "v": "94Ye-3C1FC8", "s": 15}, {"t": "Driving Home for Christmas", "a": "Chris Rea", "v": "DDt3u2Ev1cI", "s": 25}, {"t": "Do They Know It's Christmas?", "a": "Band Aid", "v": "bjQzJAKxTrE", "s": 15}, {"t": "Step Into Christmas", "a": "Elton John", "v": "EwntAXX9rGc", "s": 10}],C=[[26, 23, 48, 43, 37, 39, 20, 11, 9, 0, 7, 24, 46, 6, 4, 35], [19, 45, 2, 41, 38, 49, 5, 30, 22, 18, 42, 16, 17, 12, 15, 29], [33, 31, 27, 36, 34, 32, 21, 13, 40, 47, 8, 44, 25, 3, 14, 10], [24, 45, 40, 23, 10, 20, 35, 49, 8, 1, 28, 14, 29, 2, 46, 0], [43, 3, 17, 21, 16, 13, 25, 30, 28, 48, 7, 41, 5, 32, 1, 9], [39, 18, 42, 33, 4, 15, 44, 36, 34, 37, 31, 38, 47, 11, 27, 26], [33, 12, 11, 1, 49, 48, 19, 17, 27, 8, 45, 28, 22, 6, 30, 32], [38, 39, 6, 2, 41, 25, 14, 36, 15, 20, 29, 10, 7, 46, 43, 31], [35, 47, 44, 12, 40, 5, 4, 19, 21, 42, 23, 37, 26, 0, 34, 13], [16, 24, 9, 18, 30, 44, 3, 46, 19, 10, 45, 42, 7, 22, 27, 36], [20, 25, 11, 9, 8, 29, 18, 40, 43, 47, 6, 12, 39, 23, 16, 17], [26, 38, 41, 49, 21, 48, 2, 14, 34, 4, 35, 31, 24, 28, 0, 32], [28, 5, 18, 13, 48, 1, 43, 33, 35, 37, 3, 24, 2, 44, 22, 15], [36, 49, 29, 37, 0, 41, 15, 47, 38, 39, 5, 42, 25, 8, 40, 1]];
+const $=i=>document.getElementById(i),L=[0,1,2,3].flatMap(r=>[[0,1,2,3].map(c=>r*4+c),[0,1,2,3].map(c=>c*4+r)]).concat([[0,5,10,15],[3,6,9,12]]);
+let G=null,P=null,ready=false,mode='home',base=null,seen=0,wd=0,tm=0,moved=0,wasPlaying=false;
+const save=()=>{try{localStorage.sb2=JSON.stringify(G)}catch(e){}};
+try{const o=JSON.parse(localStorage.sb2||'null');if(o&&o.i<o.o.length){G=o;$('res').hidden=false}}catch(e){}
+if(location.protocol==='file:')$('warn').textContent='Open this through a local server (see the instructions). YouTube refuses to play from a file opened directly.';
+if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)&&window.qrcode){const q=qrcode(0,'M');q.addData(location.origin+'/');q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('url').textContent=location.host;$('join').hidden=false}
+window.onYouTubeIframeAPIReady=()=>{P=new YT.Player('p',{width:'100%',height:'100%',playerVars:{controls:0,rel:0,playsinline:1,iv_load_policy:3,disablekb:1,origin:location.origin},events:{onReady:()=>{ready=true},onError:bad,onStateChange:e=>{if(e.data===1&&mode==='play'&&base===null)show(0);if(e.data===0&&mode==='play')done()}}})};
+const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>$('warn').textContent='Could not reach YouTube. Check the internet connection.';document.head.append(sc);
+// lyrics give the answer away; YouTube has no official 'captions off' setting, so keep dropping its captions module (it can load late)
+// captions can flash up before they are dropped, so the picture stays hidden until 0.6s in
+// (or for 4s if nothing plays, so an advert or a play button can still be clicked)
+const show=v=>{$('yt').style.opacity=v};
+function noCaps(){try{P.unloadModule('captions')}catch(e){}}
+const cur=()=>S[G.o[G.i]];
+function start(fresh){if(!ready){$('warn').textContent='YouTube is still loading, try again in a second.';return}
+ if(fresh){const o=S.map((_,i)=>i);for(let i=o.length-1;i;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}G={o,i:0,n:1,played:[]}}
+ G.len=+$('len').value;G.rev=+$('rev').value;$('home').hidden=true;play()}
+function play(){clearTimeout(tm);if(G.i>=G.o.length){mode='end';P.stopVideo();$('cap').style.display='none';$('cover').hidden=true;$('end').hidden=false;save();return}
+ mode='play';base=null;seen=0;wd=Date.now();show(0);$('cover').hidden=false;$('cap').style.display='none';$('n').textContent=G.n;$('b').style.width=0;$('st').textContent='Loading';save();
+ P.loadVideoById({videoId:cur().v,startSeconds:cur().s})}
+function mark(){const x=G.o[G.i];if(!G.played.includes(x)){G.played.push(x);save()}}
+// a song skipped before anyone heard it comes back once at the end, otherwise cards with it could never fill
+function next(){if(mode!=='play'&&mode!=='show')return;const x=G.o[G.i];if(!G.played.includes(x)&&G.o.indexOf(x)===G.i&&!G.o.includes(x,G.i+1))G.o.push(x);G.i++;G.n++;$('msg').textContent='';play()}
+// a blocked video still counts: show the title so everyone can cross it off
+function bad(){if(mode!=='play')return;reveal();$('msg').textContent='This video would not play, so everyone gets this one free.'}
+function reveal(){if(mode!=='play')return;mark();mode='show';show(1);$('ti').textContent=cur().t;$('ar').textContent=cur().a;$('cap').style.display='block';$('cover').hidden=true;if(P.getPlayerState()===2)P.playVideo();tm=setTimeout(next,8000)}
+function done(){G.rev?reveal():next()}
+setInterval(()=>{if(ready)noCaps();if(mode==='play'&&base===null&&Date.now()-wd>4000)show(1);if(mode!=='play'||!ready||!P.getPlayerState)return;const s=P.getPlayerState();
+ if(s===1){const t=P.getCurrentTime();if(base===null)base=t;if(t-base!==seen)moved=Date.now();seen=t-base;if(seen>.6)show(1);if(seen>1)mark();$('b').style.width=Math.min(100,seen/G.len*100)+'%';$('st').textContent='What song is it?';if(seen>=G.len)done()}
+ else if(s===2){moved=Date.now();$('st').textContent='Paused'}
+ else if(seen>1&&Date.now()-moved>6000)done(); // stopped loading partway: people have heard it, so carry on
+ else if(Date.now()-wd>12000&&seen<=1)$('st').textContent='Not loading. N to try it later, R to give it to everyone.'},200);
+function pause(){if(mode!=='play')return;P.getPlayerState()===1?P.pauseVideo():P.playVideo()}
+let back='play';
+function openCheck(){if(!G||!['play','show','end'].includes(mode))return;clearTimeout(tm);wasPlaying=P.getPlayerState()===1;P.pauseVideo();back=mode;mode='check';$('check').hidden=false;$('v').textContent='';$('g').innerHTML='';$('cn').value='';$('cn').focus()}
+function closeCheck(){$('check').hidden=true;mode=back;if(mode==='show'){next()}else if(mode==='play'){moved=Date.now();P.playVideo()}}
+function doCheck(){const k=+$('cn').value,c=C[k-1];if(!c){$('v').textContent='Enter a card from 1 to 14';$('g').innerHTML='';return}
+ const h=c.map(x=>G.played.includes(x)),n=L.filter(l=>l.every(i=>h[i])).length;
+ $('g').innerHTML='';c.forEach((x,i)=>{const d=document.createElement('div');d.textContent=S[x].t;if(h[i])d.className='y';$('g').append(d)});
+ $('v').textContent=h.every(Boolean)?'Full house!':n?n+(n>1?' lines':' line')+', '+h.filter(Boolean).length+' of 16 played':'No line yet'}
+$('go').onclick=()=>start(true);$('res').onclick=()=>start(false);$('cc').onclick=doCheck;$('cx').onclick=closeCheck;$('ec').onclick=openCheck;$('eh').onclick=()=>{$('end').hidden=true;$('home').hidden=false;$('res').hidden=true;mode='home'};
+addEventListener('keydown',e=>{if(mode==='home'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(mode==='check'){if(k==='enter'&&e.target.id==='cn')doCheck();if(k==='escape')closeCheck();return}
+ if(e.repeat)return;
+ if(k==='n')next();else if(k===' '){e.preventDefault();pause()}else if(k==='r')reveal();else if(k==='c'){e.preventDefault();openCheck()}
+ else if(k==='v'&&mode==='play')$('cover').classList.toggle('vid')
+ else if(k==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
+// clicking the video would steal the keyboard, so take it back
+addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME'){document.activeElement.blur();window.focus()}},50));
+</script></body></html>
