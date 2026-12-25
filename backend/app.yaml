@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 100Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: song-bingo
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # one SQLite file, one writer
+  selector: { matchLabels: { app: song-bingo } }
+  template:
+    metadata: { labels: { app: song-bingo } }
+    spec:
+      nodeSelector: { role: interactive } # home
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: server
+          image: python:3.13-alpine
+          command: [python, -u, /app/server.py]
+          env:
+            - { name: DB, value: /data/bingo.db }
+          ports: [{ containerPort: 8000 }]
+          readinessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 20, timeoutSeconds: 5 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: app, mountPath: /app, readOnly: true }
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: app
+          configMap: { name: server }
+        - name: data
+          persistentVolumeClaim: { claimName: data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: song-bingo
+spec:
+  selector: { app: song-bingo }
+  ports: [{ port: 80, targetPort: 8000 }]
+---
+# sslip.io turns the name into the load balancer's IP, so this needs no DNS record.
+# Phones never see it: Vercel forwards /api here (vercel.json).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: song-bingo
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: song-bingo.145-241-246-33.sslip.io
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: song-bingo, port: { number: 80 } } } }
+  tls:
+    - hosts: [song-bingo.145-241-246-33.sslip.io]
+      secretName: song-bingo-tls

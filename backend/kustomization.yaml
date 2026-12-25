@@ -1,0 +1,9 @@
+# server.py goes in as a ConfigMap on a stock Python image, so there is no image to build.
+# Its name carries a hash, so a change to server.py restarts the pod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: song-bingo
+resources: [app.yaml]
+configMapGenerator:
+  - name: server
+    files: [server.py]
