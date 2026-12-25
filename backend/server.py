@@ -9,7 +9,7 @@ Standard library only. Run locally with the site as well: python3 backend/server
   GET    /api/rooms/CODE/cards/N     -> {ticks}         host only; null if no phone has the card
   DELETE /api/rooms/CODE/cards/N     the phone that has it (X-Phone-Id), or the host
 """
-import hmac, json, os, re, secrets, sqlite3, sys, threading, time
+import hmac, json, os, re, secrets, signal, sqlite3, sys, threading, time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 CARDS, SQUARES = 14, 16
@@ -187,4 +187,5 @@ def serve(db, port, host='0.0.0.0'):
 if __name__ == '__main__':
     if '--static' in sys.argv:
         STATIC = os.path.abspath(sys.argv[sys.argv.index('--static') + 1])
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))  # as PID 1 in a container it would be ignored; SQLite is safe to stop
     serve(os.environ.get('DB', ':memory:'), int(os.environ.get('PORT', 8000))).serve_forever()
