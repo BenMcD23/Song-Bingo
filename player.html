@@ -13,20 +13,20 @@ button.alt{background:#0d4a34;color:#fff}select,input{background:#fff}:focus-vis
 #keys{position:fixed;bottom:2vh;left:0;right:0;text-align:center;font-size:18px;opacity:.85}
 #msg{position:fixed;top:15vh;left:0;right:0;text-align:center;font-size:22px}
 #check,#end{background:#0d4a34}#check{z-index:1}#g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(1100px,86vw)}
-#g div{background:#fff;color:#223;border-radius:10px;height:11vh;display:flex;align-items:center;justify-content:center;padding:6px;font-size:2.7vh;line-height:1.1}
-#g div.y{background:#ffd35c;font-weight:800}#join{display:flex;align-items:center;gap:24px;text-align:left}#qr{width:24vh;height:24vh;background:#fff;border-radius:12px;padding:6px}#qr svg{width:100%;height:100%;display:block}#join b{color:#ffd35c;font-size:30px}/* video mode: the cover shrinks to a strip along the top, which also hides YouTube's own title */
+#g button{font:600 2.7vh/1.1 Nunito,sans-serif;background:#fff;color:#223;border-radius:10px;height:11vh;flex-direction:column;display:flex;align-items:center;justify-content:center;padding:6px}#g button:disabled{cursor:default}
+#g .y{background:#ffd35c;font-weight:800}#g .x{background:#8f1026;color:#fff;font-weight:800;outline:4px solid #fff;outline-offset:-4px}#how{font-size:2.8vh;min-height:1.3em}#join{display:flex;align-items:center;gap:24px;text-align:left}#qr{width:24vh;height:24vh;background:#fff;border-radius:12px;padding:6px}#qr svg{width:100%;height:100%;display:block}#join b{color:#ffd35c;font-size:30px}/* video mode: the cover shrinks to a strip along the top, which also hides YouTube's own title */
 #cover.vid{bottom:auto;height:13vh;flex-direction:row;gap:1.5vw;padding:0 3vw 3vh;pointer-events:none}#cover.vid .big{font-size:8vh}#cover.vid .lab{font-size:3.5vh;white-space:nowrap}#cover.vid .bar{width:auto;flex:1}#cover.vid #keys{position:absolute;bottom:.8vh;font-size:2vh}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="yt"><div id="p"></div></div>
 <div id="cover" class="vid" hidden><div class="lab">Song</div><div class="big" id="n">1</div><div class="bar"><i id="b"></i></div><div class="lab" id="st">Loading</div>
-<div id="keys">N next &nbsp; Space pause &nbsp; R reveal &nbsp; V hide or show video &nbsp; C check a card &nbsp; F full screen</div></div>
+<div id="keys">N next &nbsp; Space pause &nbsp; R reveal &nbsp; V hide or show video &nbsp; C check a card &nbsp; F full screen<span id="late"></span></div></div>
 <div id="cap"><div class="title" id="ti"></div><div id="ar"></div></div>
 <div id="home"><h1>Song Bingo</h1>
 <div class="row"><label>Clip length <select id="len"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></label>
 <label>After each clip <select id="rev"><option value="0">Keep the title secret</option><option value="1">Show the answer</option></select></label></div>
-<div class="row"><button id="go">Start new game</button><button id="res" class="alt" hidden>Resume last game</button></div><div id="warn"></div><div id="join" hidden><div id="qr"></div><div>Scan for your bingo card<br><b id="url"></b></div></div></div>
-<div id="check" hidden><div class="row"><label>Card number <input id="cn" type="number" min="1" max="14" style="width:120px"></label><button id="cc">Check</button><button id="cx" class="alt" style="background:#a5122a">Back to game</button></div><div class="title" id="v" style="font-size:6vh"></div><div id="g"></div></div>
+<div class="row"><button id="go">Start new game</button><button id="res" class="alt" hidden>Resume last game</button></div><div id="warn"></div><div id="join" hidden><div id="qr"></div><div>Scan for your bingo card<br><b id="url"></b><br><span id="cd"></span><br><span id="who"></span></div></div></div>
+<div id="check" hidden><div class="row"><label>Card number <input id="cn" type="number" min="1" max="14" style="width:120px"></label><button id="cc">Check</button><button id="cx" class="alt" style="background:#a5122a">Back to game</button></div><div class="title" id="v" role="status" style="font-size:6vh"></div><div id="how"></div><div id="g"></div><button id="free" class="alt" style="background:#a5122a;font-size:18px" hidden>Free this card for someone else</button></div>
 <div id="end" hidden><h1>That's all 50</h1><div class="row"><button id="ec">Check a card</button><button id="eh" style="background:#fff">New game</button></div></div>
 <div id="msg"></div>
 <script src="qrcode.js"></script>
@@ -35,9 +35,18 @@ const S=[{"t": "Dancing Queen", "a": "ABBA", "v": "xFrGuyw1V8s", "s": 15}, {"t":
 const $=i=>document.getElementById(i),L=[0,1,2,3].flatMap(r=>[[0,1,2,3].map(c=>r*4+c),[0,1,2,3].map(c=>c*4+r)]).concat([[0,5,10,15],[3,6,9,12]]);
 let G=null,P=null,ready=false,mode='home',base=null,seen=0,wd=0,tm=0,moved=0,wasPlaying=false;
 const save=()=>{try{localStorage.sb2=JSON.stringify(G)}catch(e){}};
-try{const o=JSON.parse(localStorage.sb2||'null');if(o&&o.i<o.o.length){G=o;$('res').hidden=false}}catch(e){}
+try{const o=JSON.parse(localStorage.sb2||'null');if(o&&o.i<o.o.length){G=o;G.id||=Math.random().toString(36).slice(2);$('res').hidden=false}}catch(e){}
 if(location.protocol==='file:')$('warn').textContent='Open this through a local server (see the instructions). YouTube refuses to play from a file opened directly.';
-if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)&&window.qrcode){const q=qrcode(0,'M');q.addData(location.origin+'/');q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('url').textContent=location.host;$('join').hidden=false}
+// The room is where phones save their ticks. Without it the game still plays and cards are checked by hand.
+let R=null;try{R=JSON.parse(localStorage.sb3room||'null')}catch(e){}
+async function api(path,method='GET',body){const r=await fetch('/api/rooms'+path,{method,headers:{'Content-Type':'application/json','X-Host-Key':R?R.key:''},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(6000)});if(r.status===404&&R&&path.startsWith('/'+R.code)){R=null;try{localStorage.removeItem('sb3room')}catch(e){}}if(!r.ok)throw r.status;return r.json()}
+function qr(){const u=location.origin+'/'+(R?'?g='+R.code:'');if($('qr').dataset.u===u||!window.qrcode)return;$('qr').dataset.u=u;const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('url').textContent=location.host;$('cd').textContent=R?'Game code '+R.code:'';$('late').textContent=R?' \u00a0 Join: '+location.host+' code '+R.code:'';$('join').hidden=false}
+let told='',polling=false;
+async function room(){if(polling||location.protocol==='file:')return;polling=true;try{if(!R){R=await api('','POST');told='';try{localStorage.sb3room=JSON.stringify(R)}catch(e){}}
+ if(mode==='home'){const t=(await api('/'+R.code)).taken.length;$('who').textContent=t?t+(t===1?' card':' cards')+' taken so far':'Nobody has joined yet'}
+ else if(G&&G.id){const id=G.id;await api('/'+R.code+'/round','PUT',{round:id});told=id}
+}catch(e){$('who').textContent=R?'':'Cannot reach the card checker. Still trying. You can play without it.'}polling=false;qr()}
+setInterval(room,3000);
 window.onYouTubeIframeAPIReady=()=>{P=new YT.Player('p',{width:'100%',height:'100%',playerVars:{controls:0,rel:0,playsinline:1,iv_load_policy:3,disablekb:1,origin:location.origin},events:{onReady:()=>{ready=true},onError:bad,onStateChange:e=>{if(e.data===1&&mode==='play'&&base===null)show(0);if(e.data===0&&mode==='play')done()}}})};
 const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>$('warn').textContent='Could not reach YouTube. Check the internet connection.';document.head.append(sc);
 // lyrics give the answer away; YouTube has no official 'captions off' setting, so keep dropping its captions module (it can load late)
@@ -47,8 +56,8 @@ const show=v=>{$('yt').style.opacity=v};
 function noCaps(){try{P.unloadModule('captions')}catch(e){}}
 const cur=()=>S[G.o[G.i]];
 function start(fresh){if(!ready){$('warn').textContent='YouTube is still loading, try again in a second.';return}
- if(fresh){const o=S.map((_,i)=>i);for(let i=o.length-1;i;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}G={o,i:0,n:1,played:[]}}
- G.len=+$('len').value;G.rev=+$('rev').value;$('home').hidden=true;play()}
+ if(fresh){const o=S.map((_,i)=>i);for(let i=o.length-1;i;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}G={o,i:0,n:1,played:[],id:Math.random().toString(36).slice(2)+Date.now().toString(36)}}
+ G.len=+$('len').value;G.rev=+$('rev').value;$('home').hidden=true;play();room()}
 function play(){clearTimeout(tm);if(G.i>=G.o.length){mode='end';P.stopVideo();$('cap').style.display='none';$('cover').hidden=true;$('end').hidden=false;save();return}
  mode='play';base=null;seen=0;wd=Date.now();show(0);$('cover').hidden=false;$('cap').style.display='none';$('n').textContent=G.n;$('b').style.width=0;$('st').textContent='Loading';save();
  P.loadVideoById({videoId:cur().v,startSeconds:cur().s})}
@@ -66,13 +75,22 @@ setInterval(()=>{if(ready)noCaps();if(mode==='play'&&base===null&&Date.now()-wd>
  else if(Date.now()-wd>12000&&seen<=1)$('st').textContent='Not loading. N to try it later, R to give it to everyone.'},200);
 function pause(){if(mode!=='play')return;P.getPlayerState()===1?P.pauseVideo():P.playVideo()}
 let back='play';
-function openCheck(){if(!G||!['play','show','end'].includes(mode))return;clearTimeout(tm);wasPlaying=P.getPlayerState()===1;P.pauseVideo();back=mode;mode='check';$('check').hidden=false;$('v').textContent='';$('g').innerHTML='';$('cn').value='';$('cn').focus()}
+function openCheck(){if(!G||!['play','show','end'].includes(mode))return;clearTimeout(tm);wasPlaying=P.getPlayerState()===1;P.pauseVideo();back=mode;mode='check';$('check').hidden=false;clearCheck();$('cn').value='';$('cn').focus()}
 function closeCheck(){$('check').hidden=true;mode=back;if(mode==='show'){next()}else if(mode==='play'){moved=Date.now();P.playVideo()}}
-function doCheck(){const k=+$('cn').value,c=C[k-1];if(!c){$('v').textContent='Enter a card from 1 to 14';$('g').innerHTML='';return}
- const h=c.map(x=>G.played.includes(x)),n=L.filter(l=>l.every(i=>h[i])).length;
- $('g').innerHTML='';c.forEach((x,i)=>{const d=document.createElement('div');d.textContent=S[x].t;if(h[i])d.className='y';$('g').append(d)});
- $('v').textContent=h.every(Boolean)?'Full house!':n?n+(n>1?' lines':' line')+', '+h.filter(Boolean).length+' of 16 played':'No line yet'}
-$('go').onclick=()=>start(true);$('res').onclick=()=>start(false);$('cc').onclick=doCheck;$('cx').onclick=closeCheck;$('ec').onclick=openCheck;$('eh').onclick=()=>{$('end').hidden=true;$('home').hidden=false;$('res').hidden=true;mode='home'};
+function clearCheck(){asked++;$('v').textContent=$('how').textContent='';$('g').innerHTML='';$('free').hidden=true}
+let asked=0;
+// Shows only what the player ticked, and which of those are wrong. Never point out a square they missed.
+function paint(k,ticks,byHand){const c=C[k-1],ok=i=>ticks.includes(i)&&G.played.includes(c[i]),bad=ticks.filter(i=>!ok(i)).length,n=L.filter(l=>l.every(ok)).length;
+ $('g').innerHTML='';c.forEach((x,i)=>{const d=document.createElement('button');d.textContent=S[x].t;d.disabled=!byHand;d.setAttribute('aria-pressed',ticks.includes(i));if(ok(i))d.className='y';else if(ticks.includes(i)){d.className='x';d.append(Object.assign(document.createElement('div'),{textContent:'\u2717 Not played'}))}
+  d.onclick=()=>paint(k,ticks.includes(i)?ticks.filter(j=>j!==i):[...ticks,i],byHand);$('g').append(d)});
+ const won=c.every((_,i)=>ok(i));$('v').textContent=(byHand&&!ticks.length?'Card '+k:won?'Full house!':n?n+(n>1?' lines':' line'):'No line yet')+(bad?', '+bad+' wrong':'')}
+async function doCheck(){clearCheck();const me=asked,k=+$('cn').value;if(!C[k-1]){$('v').textContent='Enter a card from 1 to 14';return}
+ $('v').textContent='Checking';let t=null,down=false;try{if(!R)throw 0;t=(await api('/'+R.code+'/cards/'+k)).ticks;if(told!==G.id)t=null,down=true}catch(e){down=true}
+ if(me!==asked||mode!=='check')return;
+ $('how').textContent=t?'These are the squares they have ticked on their phone.':(down?'Cannot reach their phone right now.':'Nobody has this card on a phone.')+' Tap the squares they have crossed off.';
+ $('free').hidden=!t;$('free').onclick=async()=>{try{await api('/'+R.code+'/cards/'+k,'DELETE');clearCheck();$('v').textContent='Card '+k+' is free'}catch(e){$('how').textContent='That did not work. Try again.'}};
+ paint(k,t||[],!t)}
+$('go').onclick=()=>start(true);$('res').onclick=()=>start(false);$('cc').onclick=doCheck;$('cx').onclick=closeCheck;$('cn').oninput=clearCheck;$('ec').onclick=openCheck;$('eh').onclick=()=>{$('end').hidden=true;$('home').hidden=false;$('res').hidden=true;mode='home';room()};
 addEventListener('keydown',e=>{if(mode==='home'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(mode==='check'){if(k==='enter'&&e.target.id==='cn')doCheck();if(k==='escape')closeCheck();return}
  if(e.repeat)return;
@@ -81,4 +99,5 @@ addEventListener('keydown',e=>{if(mode==='home'||e.ctrlKey||e.metaKey||e.altKey)
  else if(k==='f')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
 // clicking the video would steal the keyboard, so take it back
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME'){document.activeElement.blur();window.focus()}},50));
+room();
 </script></body></html>

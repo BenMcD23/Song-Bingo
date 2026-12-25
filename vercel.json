@@ -1,4 +1,5 @@
 {
   "cleanUrls": true,
+  "rewrites": [{ "source": "/api/:path*", "destination": "https://song-bingo.145-241-246-33.sslip.io/api/:path*" }],
   "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
 }
